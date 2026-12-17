@@ -19,7 +19,6 @@ reads NameBadgesBGr1.pdf, fonts/ and icons/ from this folder and writes into out
     Megameetup2026-badges-01.pdf          the badges, 25 per file, one 3.5 x 5.5 in card
     Megameetup2026-badges-02.pdf ...      per page, sRGB, no bleed or marks; backs repeat
                                           the front, so each file serves both sides
-    Megameetup2026-badges-01-preview.png  each file's cards side by side, for checking layout
     Megameetup2026-color-proof.pdf        one card of colour swatches to print before the run
 
 How it is made: the original Illustrator artwork (CMYK) is redrawn into the card's
@@ -516,7 +515,8 @@ def proof_pdf():
 
 # ==== write and check ===============================================================================
 os.makedirs(OUTDIR, exist_ok=True)
-# clear out files from earlier runs, so a smaller run can't leave a stale batch behind
+# clear out files from earlier runs (including old previews), so a smaller run can't
+# leave a stale batch behind
 for old in os.listdir(OUTDIR):
     if re.fullmatch(r'Megameetup2026-(badges-\d+(-preview)?\.(pdf|png)|fronts\.pdf|backs\.pdf|preview\.png)', old):
         os.remove(os.path.join(OUTDIR, old))
@@ -570,27 +570,4 @@ for path, first in files.items():
 assert check(PROOF) == 1
 print(f'{os.path.basename(PROOF)}: 1 card, 3.5 x 5.5 in, sRGB, fonts embedded')
 
-# ==== preview ===================================================================================
-def write_preview(pdf_path, png_path, dpi=150, cols=5):
-    """Every card in the PDF side by side on a grey sheet. The colours are only
-    approximate (the screen can't show how the printer will lay down ink)."""
-    with pymupdf.open(pdf_path) as d:
-        cards = []
-        for pg in d:
-            pix = pg.get_pixmap(dpi=dpi, alpha=False, colorspace=pymupdf.csRGB)
-            cards.append(Image.frombytes('RGB', (pix.width, pix.height), pix.samples))
-    w, h = cards[0].size
-    gap = round(34 * dpi / 150)
-    cols = min(cols, len(cards))
-    rows = -(-len(cards) // cols)
-    sheet = Image.new('RGB', (cols * w + (cols + 1) * gap, rows * h + (rows + 1) * gap), (226, 228, 233))
-    for i, im in enumerate(cards):
-        r, c = divmod(i, cols)
-        sheet.paste(im, (gap + c * (w + gap), gap + r * (h + gap)))
-    sheet.save(png_path)
-
-for path in files:
-    preview = path[:-len('.pdf')] + '-preview.png'
-    write_preview(path, preview)
-    print(f'{os.path.basename(preview)}: preview')
 print(f'print correction: level {PRINT_LEVEL} {LEVELS[PRINT_LEVEL]}; name area {ZONE_BOTTOM:.0f}-{ZONE_TOP:.0f} pt')
