@@ -18,16 +18,13 @@ writes these files into `out/`:
 | File | What it is |
 |---|---|
 | `Megameetup2026-badges-01.pdf`, `-02.pdf`, … | The badges, 25 per file, one 3.5 × 5.5 in card per page |
-| `Megameetup2026-badges-01-preview.png`, … | Each file's cards side by side, for checking the layout |
 | `Megameetup2026-color-proof.pdf` | One card to print first (see [Colour](#colour)) |
 
 The backs repeat the front design, so each badges file is used for both sides of
-its cards. Each run clears out the badges files and previews from the run before,
-so `out/` never holds a stale batch. At the end the script checks each PDF against
+its cards. Each run clears out the badges files from the run before, so `out/`
+never holds a stale batch. At the end the script checks each PDF against
 the guide's "before you send" list (card-size pages, sRGB only, fonts embedded, no
 bleed or marks, text 6 pt or larger) and stops with an error if anything fails.
-
-The preview's colours are approximate, so use it to check layout, not colour.
 
 ## What's in the folder
 
