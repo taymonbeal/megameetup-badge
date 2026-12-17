@@ -16,10 +16,11 @@ plastic-card printer, following its designer guide (Rev. Dec 2026).
 
 reads NameBadgesBGr1.pdf, fonts/ and icons/ from this folder and writes into out/:
 
-    Megameetup2026-fronts.pdf       one 3.5 x 5.5 in card per page, sRGB, no bleed or marks
-    Megameetup2026-backs.pdf        the same cards in the same order (backs repeat the front)
-    Megameetup2026-color-proof.pdf  one card of colour swatches to print before the run
-    Megameetup2026-preview.png      every card side by side, for checking the layout
+    Megameetup2026-badges-01.pdf          the badges, 25 per file, one 3.5 x 5.5 in card
+    Megameetup2026-badges-02.pdf ...      per page, sRGB, no bleed or marks; backs repeat
+                                          the front, so each file serves both sides
+    Megameetup2026-badges-01-preview.png  each file's cards side by side, for checking layout
+    Megameetup2026-color-proof.pdf        one card of colour swatches to print before the run
 
 How it is made: the original Illustrator artwork (CMYK) is redrawn into the card's
 art area and rendered once as a 300 ppi sRGB background shared by every card; the
@@ -85,6 +86,7 @@ NAME_TITLE_SIZE = 14.0
 NAME_LIFT = 4.0        # names sit this far above the middle of the white area
 
 NAME = 'Taymon A. Beal'
+BADGES_PER_FILE = 25   # the badges are split into PDFs of this many cards each
 VARIANTS = [   # (Megameetup icon, Solstice icon?, name, title) -- one card each, in order
     ('full', True, None, None), ('saturday', True, None, None), ('sunday', True, None, None),
     ('full', False, None, None), ('saturday', False, None, None), ('sunday', False, None, None),
@@ -457,12 +459,12 @@ def add_page(out, icc, xobjects, content):
         (f'q\n1 0 0 1 {f(NUDGE_X)} 0 cm\n' + content + 'Q\n').encode())
     out.pages.append(pikepdf.Page(pg))
 
-def badge_pdf(label):
+def badge_pdf(cards, label):
     out, icc = new_card_pdf()
     bg = image_xobject(out, icc, print_correct(BG_SCREEN))
     title = title_form(out, icc)
     clip = art_outline()
-    for mega, solstice, name, ttl in VARIANTS:
+    for mega, solstice, name, ttl in cards:
         xo = {'/Bg': bg, '/Title': title}
         ov = overlay_pdf(lambda c: (draw_icons(c, mega, solstice), name and draw_name(c, name, ttl, NAME_ZONE_C)))
         xo['/Art'] = form_from(out, icc, ov)
@@ -514,15 +516,22 @@ def proof_pdf():
 
 # ==== write and check ===============================================================================
 os.makedirs(OUTDIR, exist_ok=True)
-files = {
-    'fronts': os.path.join(OUTDIR, 'Megameetup2026-fronts.pdf'),
-    'backs': os.path.join(OUTDIR, 'Megameetup2026-backs.pdf'),
-    'proof': os.path.join(OUTDIR, 'Megameetup2026-color-proof.pdf'),
-}
-PREVIEW = os.path.join(OUTDIR, 'Megameetup2026-preview.png')
-for key in ('fronts', 'backs'):
-    badge_pdf(key).save(files[key], compress_streams=True, object_stream_mode=pikepdf.ObjectStreamMode.generate)
-proof_pdf().save(files['proof'], compress_streams=True, object_stream_mode=pikepdf.ObjectStreamMode.generate)
+# clear out files from earlier runs, so a smaller run can't leave a stale batch behind
+for old in os.listdir(OUTDIR):
+    if re.fullmatch(r'Megameetup2026-(badges-\d+(-preview)?\.(pdf|png)|fronts\.pdf|backs\.pdf|preview\.png)', old):
+        os.remove(os.path.join(OUTDIR, old))
+
+batches = [VARIANTS[i:i + BADGES_PER_FILE] for i in range(0, len(VARIANTS), BADGES_PER_FILE)]
+digits = max(2, len(str(len(batches))))
+files = {}
+for n, cards in enumerate(batches, 1):
+    first = (n - 1) * BADGES_PER_FILE + 1
+    path = os.path.join(OUTDIR, f'Megameetup2026-badges-{n:0{digits}d}.pdf')
+    badge_pdf(cards, f'cards {first}-{first + len(cards) - 1} of {len(VARIANTS)}').save(
+        path, compress_streams=True, object_stream_mode=pikepdf.ObjectStreamMode.generate)
+    files[path] = first
+PROOF = os.path.join(OUTDIR, 'Megameetup2026-color-proof.pdf')
+proof_pdf().save(PROOF, compress_streams=True, object_stream_mode=pikepdf.ObjectStreamMode.generate)
 
 def content_ops(obj):
     return {str(op) for _, op in pikepdf.parse_content_stream(obj)}
@@ -555,9 +564,11 @@ def check(path):
                         assert span['size'] >= MIN_TEXT - 0.01, span
         return len(d)
 
-for key, path in files.items():
+for path, first in files.items():
     n = check(path)
-    print(f'{os.path.basename(path)}: {n} card{"s" if n != 1 else ""}, 3.5 x 5.5 in, sRGB, fonts embedded')
+    print(f'{os.path.basename(path)}: cards {first}-{first + n - 1}, 3.5 x 5.5 in, sRGB, fonts embedded')
+assert check(PROOF) == 1
+print(f'{os.path.basename(PROOF)}: 1 card, 3.5 x 5.5 in, sRGB, fonts embedded')
 
 # ==== preview ===================================================================================
 def write_preview(pdf_path, png_path, dpi=150, cols=5):
@@ -578,6 +589,8 @@ def write_preview(pdf_path, png_path, dpi=150, cols=5):
         sheet.paste(im, (gap + c * (w + gap), gap + r * (h + gap)))
     sheet.save(png_path)
 
-write_preview(files['fronts'], PREVIEW)
-print(f'{os.path.basename(PREVIEW)}: preview of the fronts')
+for path in files:
+    preview = path[:-len('.pdf')] + '-preview.png'
+    write_preview(path, preview)
+    print(f'{os.path.basename(preview)}: preview')
 print(f'print correction: level {PRINT_LEVEL} {LEVELS[PRINT_LEVEL]}; name area {ZONE_BOTTOM:.0f}-{ZONE_TOP:.0f} pt')

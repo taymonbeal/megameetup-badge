@@ -13,19 +13,19 @@ uv run build.py
 
 uv reads the dependencies from the top of `build.py` and installs them the first
 time. The script takes no arguments; everything it reads is in this folder, and it
-writes four files into `out/`:
+writes these files into `out/`:
 
 | File | What it is |
 |---|---|
-| `Megameetup2026-fronts.pdf` | The badges, one 3.5 × 5.5 in card per page |
-| `Megameetup2026-backs.pdf` | The same cards in the same order, for the backs |
+| `Megameetup2026-badges-01.pdf`, `-02.pdf`, … | The badges, 25 per file, one 3.5 × 5.5 in card per page |
+| `Megameetup2026-badges-01-preview.png`, … | Each file's cards side by side, for checking the layout |
 | `Megameetup2026-color-proof.pdf` | One card to print first (see [Colour](#colour)) |
-| `Megameetup2026-preview.png` | All the fronts side by side, for checking the layout |
 
-Send the fronts and backs files to the printer. At the end the script checks each
-PDF against the guide's "before you send" list (card-size pages, sRGB only, fonts
-embedded, no bleed or marks, text 6 pt or larger) and stops with an error if
-anything fails.
+The backs repeat the front design, so each badges file is used for both sides of
+its cards. Each run clears out the badges files and previews from the run before,
+so `out/` never holds a stale batch. At the end the script checks each PDF against
+the guide's "before you send" list (card-size pages, sRGB only, fonts embedded, no
+bleed or marks, text 6 pt or larger) and stops with an error if anything fails.
 
 The preview's colours are approximate, so use it to check layout, not colour.
 
@@ -36,9 +36,9 @@ The preview's colours are approximate, so use it to check layout, not colour.
 | `build.py` | The build script |
 | `NameBadgesBGr1.pdf` | The original badge design (input) |
 | `fonts/` | URW Gothic Demi and Book, open-licensed stand-ins for Century Gothic, with their licence files |
-| `icons/megameetup_full.svg` | Full-colour crowd (`crowd-edit3`) |
-| `icons/megameetup_saturday.svg` | Crowd for Saturday (`megameetup_saturday_2`) |
-| `icons/megameetup_sunday.svg` | Crowd for Sunday (`megameetup_sunday_2`) |
+| `icons/megameetup_full.svg` | Full-colour crowd |
+| `icons/megameetup_saturday.svg` | Crowd for Saturday |
+| `icons/megameetup_sunday.svg` | Crowd for Sunday |
 | `icons/solstice.svg` | Solstice disc (`day-and-night-edit1`) |
 | `icons/FOGRA39L_coated.icc` | Colour profile used to convert the original CMYK art to sRGB |
 
@@ -46,7 +46,7 @@ The preview's colours are approximate, so use it to check layout, not colour.
 
 | Guide | Build |
 |---|---|
-| One PDF per side | Fronts and backs are separate files in the same order; the backs repeat the front design |
+| One PDF per side | The backs repeat the front design, so the same file serves as both the fronts file and the backs file |
 | 3.5 × 5.5 in pages | One card per page, no bleed, no crop marks |
 | sRGB, fonts embedded | The original CMYK artwork is converted to sRGB; all fonts are embedded subsets |
 | White rim | Art stops on a rounded edge 2.5 mm in, with 2.5 mm corners |
@@ -83,6 +83,7 @@ Settings are near the top of `build.py`:
 | `ICON_HALO` | Width of the white keyline around the icons (3.2 pt) |
 | `NAME_MAXSIZE` | Largest size for the attendee name; long names shrink to fit |
 | `VARIANTS` | One line per card: `(Megameetup icon, Solstice?, name, title)` |
+| `BADGES_PER_FILE` | How many cards go in each badges PDF (25) |
 
 In `VARIANTS`, the Megameetup icon is `'full'`, `'saturday'`, `'sunday'` or `None`.
 Add a line per attendee to print named badges, for example:
